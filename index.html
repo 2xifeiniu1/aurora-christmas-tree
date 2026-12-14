@@ -215,6 +215,98 @@
       opacity: 0;
     }
 
+    /* 梦幻开场「轻触点亮圣诞树」悬浮层（透明叠在流动极光夜空上） */
+    #intro-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 35;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      background: radial-gradient(circle at 50% 48%, rgba(16, 48, 82, 0.14) 0%, rgba(2, 8, 18, 0.36) 75%);
+      transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1), transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #intro-overlay.dismissed {
+      opacity: 0;
+      transform: scale(1.06);
+      pointer-events: none;
+    }
+
+    .intro-star-wrap {
+      position: relative;
+      width: 96px;
+      height: 96px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 22px;
+    }
+
+    .intro-ring {
+      position: absolute;
+      inset: 6px;
+      border-radius: 50%;
+      border: 1px solid rgba(175, 232, 255, 0.42);
+      box-shadow: 0 0 28px rgba(110, 220, 255, 0.3), inset 0 0 22px rgba(165, 235, 255, 0.18);
+      animation: introPulse 2.6s ease-in-out infinite;
+    }
+
+    .intro-ring.outer {
+      inset: -10px;
+      border-color: rgba(120, 235, 215, 0.22);
+      animation-delay: 0.7s;
+    }
+
+    .intro-star-svg {
+      width: 44px;
+      height: 44px;
+      filter: drop-shadow(0 0 12px rgba(210, 245, 255, 0.95)) drop-shadow(0 0 28px rgba(105, 215, 255, 0.65));
+      animation: introFloat 3.2s ease-in-out infinite;
+    }
+
+    .intro-title {
+      font-size: clamp(19px, 4.4vw, 24px);
+      font-weight: 500;
+      letter-spacing: 4px;
+      color: #f4fbff;
+      text-shadow: 0 0 22px rgba(140, 225, 255, 0.75);
+      margin-bottom: 10px;
+      text-indent: 4px;
+    }
+
+    .intro-sub {
+      font-family: "Great Vibes", "Alex Brush", cursive;
+      font-size: clamp(20px, 4vw, 26px);
+      color: rgba(205, 240, 255, 0.85);
+      text-shadow: 0 0 16px rgba(125, 220, 255, 0.55);
+      margin-bottom: 18px;
+    }
+
+    .intro-tip {
+      font-size: 12px;
+      letter-spacing: 1.4px;
+      color: rgba(195, 232, 255, 0.68);
+      padding: 6px 16px;
+      border-radius: 999px;
+      border: 1px solid rgba(165, 225, 255, 0.24);
+      background: rgba(6, 20, 38, 0.42);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+
+    @keyframes introPulse {
+      0%, 100% { transform: scale(0.95); opacity: 0.45; }
+      50% { transform: scale(1.12); opacity: 0.95; }
+    }
+
+    @keyframes introFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-5px) scale(1.07); }
+    }
+
     @media (max-width: 640px) {
       #hud {
         top: calc(10px + env(safe-area-inset-top));
@@ -232,6 +324,27 @@
   <div id="stage">
     <canvas id="aurora-canvas"></canvas>
     <canvas id="tree-canvas"></canvas>
+  </div>
+
+  <!-- 开场梦幻点亮交互：轻触屏幕即解锁音频并同步发射领航流星 -->
+  <div id="intro-overlay" role="button" tabindex="0" aria-label="轻触点亮极光圣诞树">
+    <div class="intro-star-wrap">
+      <div class="intro-ring outer"></div>
+      <div class="intro-ring"></div>
+      <svg class="intro-star-svg" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M32 3L39.6 22.8L60.5 24.4L44.5 38.1L49.6 58.6L32 47.4L14.4 58.6L19.5 38.1L3.5 24.4L24.4 22.8L32 3Z" fill="url(#starGrad)" stroke="#FFFFFF" stroke-width="1.5"/>
+        <defs>
+          <radialGradient id="starGrad" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32 30) rotate(90) scale(29)">
+            <stop stop-color="#FFFFFF"/>
+            <stop offset="0.65" stop-color="#D7F3FF"/>
+            <stop offset="1" stop-color="#7CD2FF"/>
+          </radialGradient>
+        </defs>
+      </svg>
+    </div>
+    <div class="intro-title">轻触点亮极光圣诞树</div>
+    <div class="intro-sub">Tap to Light the Tree</div>
+    <div class="intro-tip">♪ 开启声音体验更佳</div>
   </div>
 
   <div id="hud">
@@ -256,7 +369,7 @@
   </div>
 
   <div id="toast"></div>
-  <div id="hint">拖动旋转 3D 视角 · 点击绽放星尘 · 空格重播 · H 键隐显按钮</div>
+  <div id="hint" class="fade">拖动旋转 3D 视角 · 点击绽放星尘 · 空格重播 · M 键静音 · H 键隐显按钮</div>
 
   <script>
   (() => {
@@ -724,6 +837,8 @@
     let animTime = 0;         // 动画流逝时间（重播时归零）
     let globalTime = 0;       // 背景极光连续时间
     let crownBursted = false;
+    let started = false;      // 是否已点击开场点亮圣诞树
+    let diveChimePlayed = false;
 
     // 交互视角状态
     const camera = {
@@ -1042,88 +1157,325 @@
     }
 
     // =========================================================================
-    // 5. 纯代码 Web Audio 八音盒 / 水晶铃音合成器（零外部音频文件）
+    // 5. 纯代码 Web Audio 多声部圣诞配乐 & 魔法星尘音效引擎（零外部音频文件）
+    //    包含：空间混响 + 水晶钢片琴主旋律 + 竖琴分解和弦 + 极光弦乐铺底 + 星尘风铃
+    //    曲目联奏：《We Wish You a Merry Christmas》+《Silent Night》
     // =========================================================================
-    const audioEngine = {
-      ctx: null,
-      enabled: false,
-      nextNoteAt: 0,
-      melodyIdx: 0,
-      // 经典温柔八音盒五声/圣诞和弦分解音（Hz）
-      notes: [
-        523.25, 659.25, 783.99, 1046.50, 987.77, 783.99,
-        659.25, 587.33, 783.99, 880.00, 1174.66, 1046.50,
-        783.99, 659.25, 880.00, 1046.50, 1318.51, 1046.50
-      ],
-      toggle() {
-        if (!this.ctx) {
-          const AC = window.AudioContext || window.webkitAudioContext;
-          if (!AC) {
-            showToast('当前浏览器不支持 Web Audio');
-            return;
+    const audioEngine = (() => {
+      const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+
+      // 精确五线谱编排：[MIDI音高(null为休止), 拍数, 可选和弦根音数组(在强拍触发铺底与竖琴)]
+      // 1 拍 ≈ 0.56 秒，温柔梦幻八音盒/电影冬日速度
+      const CHORDS = {
+        C:  [48, 55, 60, 64],
+        F:  [41, 53, 57, 60],
+        G:  [43, 55, 59, 62],
+        G7: [43, 53, 59, 62],
+        Am: [45, 52, 57, 60],
+        Em: [40, 52, 55, 59],
+        Dm: [50, 57, 60, 65],
+        A7: [45, 52, 55, 61]
+      };
+
+      // 《We Wish You a Merry Christmas》（C大调，高八度水晶音区）
+      const WE_WISH = [
+        [67, 1.0, null],
+        [72, 1.0, 'C'],  [72, 0.5, null], [74, 0.5, null], [72, 0.5, null], [71, 0.5, null],
+        [69, 1.0, 'F'],  [69, 1.0, null], [69, 1.0, null],
+        [74, 1.0, 'G7'], [74, 0.5, null], [76, 0.5, null], [74, 0.5, null], [72, 0.5, null],
+        [71, 1.0, 'Em'], [67, 1.0, null], [67, 1.0, null],
+        [76, 1.0, 'Am'], [76, 0.5, null], [77, 0.5, null], [76, 0.5, null], [74, 0.5, null],
+        [72, 1.0, 'Dm'], [69, 1.0, null], [67, 0.5, null], [67, 0.5, null],
+        [69, 1.0, 'F'],  [74, 1.0, 'G7'], [71, 1.0, null],
+        [72, 2.0, 'C'],  [67, 1.0, null],
+
+        [72, 1.0, 'C'],  [72, 1.0, null], [72, 1.0, null],
+        [71, 2.0, 'G'],  [71, 1.0, null],
+        [72, 1.0, 'F'],  [71, 1.0, null], [69, 1.0, null],
+        [67, 2.0, 'G7'], [74, 1.0, null],
+        [76, 1.0, 'C'],  [74, 1.0, null], [72, 1.0, 'Am'],
+        [79, 1.0, 'G'],  [67, 1.0, null], [67, 0.5, null], [67, 0.5, null],
+        [69, 1.0, 'F'],  [74, 1.0, 'G7'], [71, 1.0, null],
+        [72, 3.0, 'C'],  [null, 1.0, null]
+      ];
+
+      // 《Silent Night 平安夜》（C大调梦幻摇篮曲）
+      const SILENT_NIGHT = [
+        [79, 1.5, 'C'],  [81, 0.5, null], [79, 1.0, null],
+        [76, 3.0, 'C'],
+        [79, 1.5, 'C'],  [81, 0.5, null], [79, 1.0, null],
+        [76, 3.0, 'C'],
+        [86, 2.0, 'G7'], [86, 1.0, null],
+        [83, 3.0, 'G7'],
+        [84, 2.0, 'C'],  [84, 1.0, null],
+        [79, 3.0, 'C'],
+        [81, 2.0, 'F'],  [81, 1.0, null],
+        [84, 1.5, 'F'],  [83, 0.5, null], [81, 1.0, null],
+        [79, 1.5, 'C'],  [81, 0.5, null], [79, 1.0, null],
+        [76, 3.0, 'C'],
+        [81, 2.0, 'F'],  [81, 1.0, null],
+        [84, 1.5, 'F'],  [83, 0.5, null], [81, 1.0, null],
+        [79, 1.5, 'C'],  [81, 0.5, null], [79, 1.0, null],
+        [76, 3.0, 'C'],
+        [86, 2.0, 'G7'], [86, 1.0, null],
+        [89, 1.5, 'G7'], [86, 0.5, null], [83, 1.0, null],
+        [84, 3.0, 'C'],
+        [88, 3.0, 'C'],
+        [84, 1.5, 'C'],  [79, 0.5, null], [76, 1.0, null],
+        [79, 1.5, 'G7'], [77, 0.5, null], [74, 1.0, null],
+        [72, 3.5, 'C'],  [null, 1.5, null]
+      ];
+
+      const SCORE = [...WE_WISH, ...SILENT_NIGHT];
+      const BEAT_SEC = 0.54;
+      const CLICK_SCALE = [72, 74, 76, 79, 81, 84, 86, 88, 91];
+
+      let ctx = null;
+      let masterGain = null;
+      let dryBus = null;
+      let wetBus = null;
+      let enabled = false;
+      let stepIdx = 0;
+      let nextStepTime = 0;
+      let timerId = null;
+
+      function createReverbImpulse(audioCtx, seconds = 2.6, decay = 2.7) {
+        const rate = audioCtx.sampleRate;
+        const len = Math.floor(rate * seconds);
+        const buf = audioCtx.createBuffer(2, len, rate);
+        for (let ch = 0; ch < 2; ch++) {
+          const data = buf.getChannelData(ch);
+          for (let i = 0; i < len; i++) {
+            const env = Math.pow(1 - i / len, decay);
+            // 柔和低通倾向的立体声雪地混响尾音
+            data[i] = (Math.random() * 2 - 1) * env * 0.6;
           }
-          this.ctx = new AC();
         }
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-        this.enabled = !this.enabled;
-        const btn = document.getElementById('btn-audio');
-        btn.classList.toggle('on', this.enabled);
-        btn.textContent = this.enabled ? '♪ 音效开' : '♪ 音效';
-        if (this.enabled) {
-          this.playChime(1046.5, 0.08, 1.4);
-          this.nextNoteAt = globalTime + 0.35;
-          showToast('纯代码水晶八音盒已开启');
-        } else {
-          showToast('音效已静音');
+        return buf;
+      }
+
+      function ensureContext() {
+        if (!ctx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return false;
+          ctx = new AC();
+
+          const comp = ctx.createDynamicsCompressor();
+          comp.threshold.value = -16;
+          comp.ratio.value = 3.2;
+
+          masterGain = ctx.createGain();
+          masterGain.gain.value = 0.82;
+
+          dryBus = ctx.createGain();
+          dryBus.gain.value = 0.78;
+
+          wetBus = ctx.createGain();
+          wetBus.gain.value = 0.42;
+
+          const reverb = ctx.createConvolver();
+          reverb.buffer = createReverbImpulse(ctx, 2.5, 2.6);
+
+          const reverbFilter = ctx.createBiquadFilter();
+          reverbFilter.type = 'lowpass';
+          reverbFilter.frequency.value = 3400;
+
+          dryBus.connect(comp);
+          wetBus.connect(reverb);
+          reverb.connect(reverbFilter);
+          reverbFilter.connect(comp);
+          comp.connect(masterGain);
+          masterGain.connect(ctx.destination);
         }
-      },
-      playChime(freq, gainPeak = 0.055, dur = 1.6) {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator();
-        const over = this.ctx.createOscillator();
-        const g = this.ctx.createGain();
-        const gOver = this.ctx.createGain();
+        if (ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+        return true;
+      }
 
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(freq, now);
-        over.type = 'triangle';
-        over.frequency.setValueAtTime(freq * 2, now);
+      // 1) 水晶钢片琴 / 音乐盒主音色
+      function playCelesta(midi, when, peak = 0.13, dur = 1.9) {
+        if (!ctx || !enabled) return;
+        const freq = midiToHz(midi);
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        const osc3 = ctx.createOscillator();
+        const g1 = ctx.createGain();
+        const g2 = ctx.createGain();
+        const g3 = ctx.createGain();
 
-        g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, when);
+        osc2.type = 'triangle';
+        osc2.frequency.setValueAtTime(freq * 2, when);
+        osc3.type = 'sine';
+        osc3.frequency.setValueAtTime(freq * 4, when);
 
-        gOver.gain.setValueAtTime(0.0001, now);
-        gOver.gain.exponentialRampToValueAtTime(gainPeak * 0.22, now + 0.012);
-        gOver.gain.exponentialRampToValueAtTime(0.0001, now + dur * 0.55);
+        g1.gain.setValueAtTime(0.0001, when);
+        g1.gain.linearRampToValueAtTime(peak, when + 0.012);
+        g1.gain.exponentialRampToValueAtTime(0.0001, when + dur);
 
-        osc.connect(g);
-        over.connect(gOver);
-        g.connect(this.ctx.destination);
-        gOver.connect(this.ctx.destination);
+        g2.gain.setValueAtTime(0.0001, when);
+        g2.gain.linearRampToValueAtTime(peak * 0.20, when + 0.008);
+        g2.gain.exponentialRampToValueAtTime(0.0001, when + dur * 0.52);
 
-        osc.start(now);
-        over.start(now);
-        osc.stop(now + dur + 0.05);
-        over.stop(now + dur * 0.6 + 0.05);
-      },
-      playCrownChord() {
-        if (!this.enabled) return;
-        [523.25, 659.25, 783.99, 1046.5, 1318.51].forEach((f, idx) => {
-          setTimeout(() => this.playChime(f, 0.05, 2.2), idx * 75);
+        g3.gain.setValueAtTime(0.0001, when);
+        g3.gain.linearRampToValueAtTime(peak * 0.055, when + 0.006);
+        g3.gain.exponentialRampToValueAtTime(0.0001, when + dur * 0.24);
+
+        osc1.connect(g1); osc2.connect(g2); osc3.connect(g3);
+        g1.connect(dryBus); g1.connect(wetBus);
+        g2.connect(dryBus); g2.connect(wetBus);
+        g3.connect(wetBus);
+
+        osc1.start(when); osc2.start(when); osc3.start(when);
+        osc1.stop(when + dur + 0.05);
+        osc2.stop(when + dur * 0.58 + 0.05);
+        osc3.stop(when + dur * 0.30 + 0.05);
+      }
+
+      // 2) 温暖极光弦乐铺底 + 柔和竖琴伴奏
+      function playChordAccompaniment(chordKey, when) {
+        if (!ctx || !enabled) return;
+        const notes = CHORDS[chordKey];
+        if (!notes) return;
+
+        // 竖琴分解和弦
+        notes.forEach((m, idx) => {
+          playCelesta(m + 12, when + idx * 0.085, 0.036, 1.65);
         });
-      },
-      update() {
-        if (!this.enabled) return;
-        if (globalTime >= this.nextNoteAt) {
-          const f = this.notes[this.melodyIdx % this.notes.length];
-          this.playChime(f, 0.042, 1.45);
-          this.melodyIdx++;
-          this.nextNoteAt = globalTime + (animTime < TIMELINE.spiralEnd ? 0.36 : 0.62);
+
+        // 温暖低通氛围弦乐垫音（根音 + 五音/三音）
+        [notes[0], notes[1], notes[3]].forEach((m, idx) => {
+          const freq = midiToHz(m);
+          const osc = ctx.createOscillator();
+          const filt = ctx.createBiquadFilter();
+          const g = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq * (idx === 1 ? 1.002 : 0.998), when);
+          filt.type = 'lowpass';
+          filt.frequency.setValueAtTime(620, when);
+          g.gain.setValueAtTime(0.0001, when);
+          g.gain.linearRampToValueAtTime(0.028, when + 0.42);
+          g.gain.exponentialRampToValueAtTime(0.0001, when + 2.3);
+          osc.connect(filt);
+          filt.connect(g);
+          g.connect(wetBus);
+          g.connect(dryBus);
+          osc.start(when);
+          osc.stop(when + 2.4);
+        });
+      }
+
+      // 3) 流星俯冲与点亮瞬间的魔法风铃扫弦
+      function playMagicGlissando() {
+        if (!ensureContext() || !enabled) return;
+        const now = ctx.currentTime + 0.02;
+        const notes = [72, 74, 76, 79, 81, 84, 86, 88, 91, 96];
+        notes.forEach((m, idx) => {
+          playCelesta(m, now + idx * 0.075, 0.078, 1.85);
+        });
+      }
+
+      // 4) 树顶星冠绽放盛大和弦
+      function playCrownChord() {
+        if (!ctx || !enabled) return;
+        const now = ctx.currentTime + 0.02;
+        [60, 67, 71, 74, 76, 79, 84, 88, 91].forEach((m, idx) => {
+          playCelesta(m, now + idx * 0.052, 0.082, 2.7);
+        });
+      }
+
+      // 5) 点击星尘清脆铃音
+      function playClickBell() {
+        if (!ctx || !enabled) return;
+        const m = CLICK_SCALE[Math.floor(Math.random() * CLICK_SCALE.length)];
+        playCelesta(m, ctx.currentTime + 0.01, 0.075, 1.35);
+      }
+
+      // 前瞻调度器（保证切后台或掉帧时节拍依然精准流畅）
+      function scheduler() {
+        if (!enabled || !ctx) return;
+        const lookAhead = 0.25;
+        while (nextStepTime < ctx.currentTime + lookAhead) {
+          const [midi, beats, chord] = SCORE[stepIdx % SCORE.length];
+          if (chord) playChordAccompaniment(chord, nextStepTime);
+          if (midi !== null) {
+            const dur = Math.max(1.1, beats * BEAT_SEC * 1.9);
+            playCelesta(midi, nextStepTime, 0.125, dur);
+          }
+          nextStepTime += beats * BEAT_SEC;
+          stepIdx = (stepIdx + 1) % SCORE.length;
         }
       }
-    };
+
+      function syncButton() {
+        const btn = document.getElementById('btn-audio');
+        if (!btn) return;
+        btn.classList.toggle('on', enabled);
+        btn.textContent = enabled ? '♪ 音效开' : '♪ 静音';
+      }
+
+      function start(withIntroGlissando = false) {
+        if (!ensureContext()) return;
+        enabled = true;
+        syncButton();
+        if (masterGain) {
+          masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          masterGain.gain.setTargetAtTime(0.84, ctx.currentTime, 0.06);
+        }
+        stepIdx = 0;
+        // 若配合开场流星滑降，旋律延迟约 1.15s 与螺旋攀升同步进入
+        nextStepTime = ctx.currentTime + (withIntroGlissando ? 1.15 : 0.08);
+        if (withIntroGlissando) playMagicGlissando();
+        if (!timerId) timerId = setInterval(scheduler, 80);
+      }
+
+      function stop() {
+        enabled = false;
+        syncButton();
+        if (timerId) { clearInterval(timerId); timerId = null; }
+        if (ctx && masterGain) {
+          masterGain.gain.cancelScheduledValues(ctx.currentTime);
+          masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+        }
+      }
+
+      function toggle() {
+        if (enabled) {
+          stop();
+          showToast('配乐已静音');
+        } else {
+          start(false);
+          showToast('圣诞八音盒配乐已开启');
+        }
+      }
+
+      function restartSync() {
+        if (!enabled) return;
+        stepIdx = 0;
+        if (ctx) nextStepTime = ctx.currentTime + 1.15;
+        playMagicGlissando();
+      }
+
+      function resumeIfSuspended() {
+        if (enabled && ctx && ctx.state === 'suspended') {
+          ctx.resume().catch(() => {});
+        }
+      }
+
+      return {
+        get enabled() { return enabled; },
+        start,
+        stop,
+        toggle,
+        restartSync,
+        resumeIfSuspended,
+        playCrownChord,
+        playClickBell,
+        playMagicGlissando
+      };
+    })();
 
     // =========================================================================
     // 6. 主渲染循环
@@ -1406,11 +1758,13 @@
       lastTimestamp = ts;
 
       globalTime += dt;
-      animTime += dt;
+      if (started) animTime += dt;
 
       // 惯性阻尼与绘制完成后的平滑 3D 旋转
       if (!camera.dragging) {
-        const rotFactor = animTime > TIMELINE.spiralStart ? (animTime > TIMELINE.spiralEnd ? 1.0 : 0.35) : 0.08;
+        const rotFactor = started
+          ? (animTime > TIMELINE.spiralStart ? (animTime > TIMELINE.spiralEnd ? 1.0 : 0.35) : 0.08)
+          : 0.04;
         camera.targetYaw += camera.autoRotateSpeed * rotFactor * dt;
       }
       camera.yaw += (camera.targetYaw - camera.yaw) * Math.min(1, dt * 7);
@@ -1418,8 +1772,8 @@
       camera.zoom += (camera.targetZoom - camera.zoom) * Math.min(1, dt * 7);
 
       const layout = getLayout();
-      const progress = computeSpiralProgress(animTime);
-      const star = computeLeadStarPos(animTime, progress);
+      const progress = started ? computeSpiralProgress(animTime) : 0;
+      const star = started ? computeLeadStarPos(animTime, progress) : null;
       const th = THEMES[themeIdx];
 
       // 1. 渲染底层 WebGL 极光夜空 + 远山 + 冰湖倒影
@@ -1534,17 +1888,22 @@
       }
 
       // 8. 流星实时洒落的星尘拖尾（俯冲 + 螺旋攀升期间持续喷洒）
-      if (star.phase === 'dive') {
-        spawnTrail(star.x, star.y, star.z, 3, 0.85);
-      } else if (star.phase === 'spiral') {
-        spawnTrail(star.x, star.y, star.z, 5, 1.0);
-      }
+      if (star) {
+        if (star.phase === 'dive') {
+          spawnTrail(star.x, star.y, star.z, 3, 0.85);
+          if (!diveChimePlayed) {
+            diveChimePlayed = true;
+          }
+        } else if (star.phase === 'spiral') {
+          spawnTrail(star.x, star.y, star.z, 5, 1.0);
+        }
 
-      // 到达树顶瞬间的盛大星芒绽放
-      if (star.phase === 'crown' && !crownBursted) {
-        crownBursted = true;
-        spawnCrownBurst(star.x, star.y, star.z, 105);
-        audioEngine.playCrownChord();
+        // 到达树顶瞬间的盛大星芒绽放
+        if (star.phase === 'crown' && !crownBursted) {
+          crownBursted = true;
+          spawnCrownBurst(star.x, star.y, star.z, 105);
+          audioEngine.playCrownChord();
+        }
       }
 
       // 更新并绘制拖尾 + 爆发星尘
@@ -1574,15 +1933,17 @@
       ctx.restore();
 
       // 9. 主角发光五角星（俯冲 -> 螺旋绘制 -> 树顶星冠）
-      const starProj = project3D(star.x, star.y, star.z, layout, cosY, sinY, cosP, sinP);
-      const starOuter = Math.max(9, 15.5 * layout.scale * starProj.persp * star.scale);
-      const starRot = star.phase === 'crown'
-        ? Math.sin(globalTime * 1.4) * 0.10
-        : (star.phase === 'appear' ? globalTime * 0.6 : globalTime * 2.2);
-      const crownFlash = star.phase === 'crown'
-        ? Math.max(0.45, 1.35 * Math.exp(-(animTime - TIMELINE.spiralEnd) * 1.8) + 0.35 * Math.sin(globalTime * 3.0))
-        : (star.phase === 'spiral' ? 0.65 : 0.45);
-      drawCrystalStar(starProj.sx, starProj.sy, starOuter, starOuter * 0.40, starRot, star.alpha, crownFlash);
+      if (star) {
+        const starProj = project3D(star.x, star.y, star.z, layout, cosY, sinY, cosP, sinP);
+        const starOuter = Math.max(9, 15.5 * layout.scale * starProj.persp * star.scale);
+        const starRot = star.phase === 'crown'
+          ? Math.sin(globalTime * 1.4) * 0.10
+          : (star.phase === 'appear' ? globalTime * 0.6 : globalTime * 2.2);
+        const crownFlash = star.phase === 'crown'
+          ? Math.max(0.45, 1.35 * Math.exp(-(animTime - TIMELINE.spiralEnd) * 1.8) + 0.35 * Math.sin(globalTime * 3.0))
+          : (star.phase === 'spiral' ? 0.65 : 0.45);
+        drawCrystalStar(starProj.sx, starProj.sy, starOuter, starOuter * 0.40, starRot, star.alpha, crownFlash);
+      }
 
       // 10. 氛围飘雪（含前景散景柔光雪粒）
       ctx.save();
@@ -1624,10 +1985,7 @@
       }
 
       // 12. 底部 Merry Christmas 花体流光文字
-      drawGreeting(animTime, layout);
-
-      // 13. 更新纯代码八音盒
-      audioEngine.update();
+      if (started) drawGreeting(animTime, layout);
 
       requestAnimationFrame(frame);
     }
@@ -1649,17 +2007,55 @@
       treeCanvas.height = Math.max(1, Math.floor(H * DPR));
     }
 
-    function replayAnimation() {
+    const introOverlay = document.getElementById('intro-overlay');
+    const hintEl = document.getElementById('hint');
+    let hintTimer = null;
+
+    function startExperience(clickX, clickY) {
+      if (started) {
+        audioEngine.resumeIfSuspended();
+        return;
+      }
+      started = true;
       animTime = 0;
       crownBursted = false;
+      diveChimePlayed = false;
+      introOverlay.classList.add('dismissed');
+      spawnClickSparks(clickX ?? W * 0.5, clickY ?? H * 0.48);
+      audioEngine.start(true);
+      hintEl.classList.remove('fade');
+      clearTimeout(hintTimer);
+      hintTimer = setTimeout(() => hintEl.classList.add('fade'), 7500);
+    }
+
+    introOverlay.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      startExperience(e.clientX, e.clientY);
+    });
+    introOverlay.addEventListener('click', (e) => {
+      startExperience(e.clientX, e.clientY);
+    });
+    document.addEventListener('click', () => audioEngine.resumeIfSuspended(), { passive: true });
+    introOverlay.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        startExperience(W * 0.5, H * 0.48);
+      }
+    });
+
+    function replayAnimation() {
+      if (!started) {
+        startExperience(W * 0.5, H * 0.48);
+        return;
+      }
+      animTime = 0;
+      crownBursted = false;
+      diveChimePlayed = false;
       trailParticles.length = 0;
       burstParticles.length = 0;
       camera.targetYaw = 0;
       camera.targetPitch = 0.145;
-      if (audioEngine.enabled) {
-        audioEngine.playChime(783.99, 0.06, 1.5);
-        audioEngine.nextNoteAt = globalTime + 0.5;
-      }
+      audioEngine.restartSync();
     }
 
     let toastTimer = null;
@@ -1729,10 +2125,7 @@
     const endPointer = (e) => {
       if (pointers.size === 1 && movedDist < 8) {
         spawnClickSparks(e.clientX, e.clientY);
-        if (audioEngine.enabled) {
-          const f = audioEngine.notes[Math.floor(Math.random() * audioEngine.notes.length)];
-          audioEngine.playChime(f, 0.045, 1.2);
-        }
+        audioEngine.playClickBell();
       }
       pointers.delete(e.pointerId);
       if (pointers.size === 0) camera.dragging = false;
@@ -1812,6 +2205,11 @@
     // 快捷键
     window.addEventListener('keydown', (e) => {
       if (modal.classList.contains('open')) return;
+      if (!started && (e.code === 'Space' || e.key === 'Enter')) {
+        e.preventDefault();
+        startExperience(W * 0.5, H * 0.48);
+        return;
+      }
       if (e.code === 'Space') {
         e.preventDefault();
         replayAnimation();
@@ -1819,15 +2217,16 @@
         hud.classList.toggle('hidden');
       } else if (e.key === 's' || e.key === 'S') {
         saveScreenshot();
+      } else if (e.key === 'm' || e.key === 'M') {
+        audioEngine.toggle();
       }
     });
-
-    // 底部提示 7 秒后自动隐去，保持纯粹观感
-    setTimeout(() => document.getElementById('hint').classList.add('fade'), 7000);
 
     // 调试与自动化测试辅助钩子（可用于跳转到任意时间点预览）
     window.__AURORA_TREE__ = {
       seek(sec) {
+        started = true;
+        introOverlay.classList.add('dismissed');
         animTime = sec;
         globalTime = sec;
         crownBursted = sec >= TIMELINE.spiralEnd;
